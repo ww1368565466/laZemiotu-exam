@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Zemiotu</title>
+
+<style>
+body{
+font-family:Arial;
+text-align:center;
+background:#f2f3f5;
+margin-top:60px;
+}
+
+h1{font-size:40px}
+
+#card{
+width:520px;
+margin:auto;
+background:white;
+padding:30px;
+border-radius:12px;
+box-shadow:0 0 12px rgba(0,0,0,0.15);
+}
+
+button{
+display:block;
+width:100%;
+margin:10px 0;
+padding:12px;
+font-size:16px;
+border:none;
+border-radius:8px;
+background:#e6e6e6;
+cursor:pointer;
+}
+
+button:hover{background:#d6d6d6}
+
+#result{font-weight:bold;margin-top:10px}
+#progress{margin-top:10px;color:#666}
+
+#searchBox{
+padding:10px;
+width:300px;
+font-size:16px
+}
+</style>
+</head>
+
+<body>
+
+<h1>Zemiotu</h1>
+
+<div id="card">
+
+<h2 id="question"></h2>
+
+<div id="options"></div>
+
+<p id="result"></p>
+<p id="progress"></p>
+
+</div>
+
+<hr>
+
+<h2>词典查询</h2>
+
+<input id="searchBox" placeholder="输入中文或星团语">
+<button onclick="searchWord()">查询</button>
+
+<div id="searchResult"></div>
+
+<hr>
+
+<h2>词汇量统计</h2>
+
+<p>已掌握词汇：<span id="knownCount">0</span></p>
+
+<button onclick="resetStats()">清空记录</button>
+
+<script src="words.js"></script>
+
+<script>
+
+let questions=[]
+let index=0
+let score=0
+
+let known=new Set(JSON.parse(localStorage.getItem("knownWords")||"[]"))
+
+function shuffle(a){
+for(let i=a.length-1;i>0;i--){
+let j=Math.floor(Math.random()*(i+1))
+[a[i],a[j]]=[a[j],a[i]]
+}
+return a
+}
+
+function updateStats(){
+document.getElementById("knownCount").innerText=known.size
+}
+
+function start(){
+
+let shuffled=[...words]
+shuffle(shuffled)
+
+questions=shuffled.slice(0,100)
+
+index=0
+score=0
+
+next()
+
+}
+
+function next(){
+
+if(index>=100){
+
+document.getElementById("question").innerText="测试结束"
+document.getElementById("options").innerHTML=""
+document.getElementById("result").innerText="得分："+score+"/100"
+document.getElementById("progress").innerText=""
+
+return
+}
+
+let pair=questions[index]
+
+let direction=Math.random()<0.5
+
+let question
+let correct
+
+if(direction){
+question=pair.cn
+correct=pair.zm
+}else{
+question=pair.zm
+correct=pair.cn
+}
+
+document.getElementById("question").innerText=question
+
+let choices=[correct]
+
+while(choices.length<4){
+
+let r=words[Math.floor(Math.random()*words.length)]
+
+let candidate=direction?r.zm:r.cn
+
+if(!choices.includes(candidate)){
+choices.push(candidate)
+}
+
+}
+
+shuffle(choices)
+
+let html=""
+
+choices.forEach(c=>{
+html+=`<button onclick="answer('${c}','${correct}')">${c}</button>`
+})
+
+document.getElementById("options").innerHTML=html
+document.getElementById("result").innerText=""
+document.getElementById("progress").innerText=(index+1)+" / 100
+
+}
+
+function answer(a,b){
+
+if(a===b){
+
+score++
+
+known.add(b)
+
+localStorage.setItem(
+"knownWords",
+JSON.stringify([...known])
+)
+
+document.getElementById("result").innerText="正确"
+
+}else{
+
+document.getElementById("result").innerText="错误 正确："+b
+
+}
+
+updateStats()
+
+index++
+
+setTimeout(next,500)
+
+}
+
+function searchWord(){
+
+let q=document.getElementById("searchBox").value.trim()
+
+let results=words.filter(w=>
+w.cn.includes(q)||w.zm.includes(q)
+)
+
+let html=""
+
+results.forEach(w=>{
+html+=`<p>${w.cn} — ${w.zm}</p>`
+})
+
+if(html==="") html="没有找到词汇哦"
+
+document.getElementById("searchResult").innerHTML=html
+
+}
+
+function resetStats(){
+
+localStorage.removeItem("knownWords")
+
+known.clear()
+
+updateStats()
+
+}
+
+updateStats()
+
+start()
+
+</script>
+
+</body>
+</html>
